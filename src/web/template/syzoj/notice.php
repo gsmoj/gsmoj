@@ -10,6 +10,9 @@
   .gs-notice svg { width: 56px; height: 56px; color: #db2828; }
   .gs-notice h2 { margin: 18px 0 10px; font-size: 1.6em; font-weight: 600; word-break: keep-all; }
   .gs-notice p { margin: 0 auto 28px; max-width: 420px; font-size: 1.05em; color: rgba(0, 0, 0, .6); line-height: 1.7; word-break: keep-all; }
+  .gs-notice-links { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 20px; }
+  .gs-notice-links small { color: rgba(0, 0, 0, .45); font-size: 12.5px; }
+  .gs-notice-links .ui.basic.button.gs-notice-link { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 10px; }
   @media (max-width: 480px) {
     .ui.segment.gs-notice { margin: 24px auto; padding: 36px 16px; }
     .gs-notice h2 { font-size: 1.35em; }
