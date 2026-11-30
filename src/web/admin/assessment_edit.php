@@ -31,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === "POST" && isset($_POST['action'])) {
         if ($title === "" || mb_strlen($title, "UTF-8") > 200) asm_back($id, false, "제목을 200자 이내로 입력하세요.");
         $settings = array();
         foreach (asm_settings(null) as $k => $v) $settings[$k] = max(0, min(100000, intval(isset($_POST[$k]) ? $_POST[$k] : $v)));
+        if ($a && asm_score_open($a)) $settings['score_open'] = 1;  // 저장해도 점수 공개 상태는 유지한다.
         $desc = isset($_POST['description']) ? $_POST['description'] : "";
         if (!$a) {
             $id = intval(pdo_query("insert into assessment(title,description,owner,settings,created_at,defunct) values(?,?,?,?,now(),'N')", $title, $desc, asm_me(), json_encode($settings)));
@@ -42,8 +43,10 @@ if ($_SERVER['REQUEST_METHOD'] === "POST" && isset($_POST['action'])) {
 
     if ($action === "copy") {
         if (!$a) asm_back(0, false, "복사할 ".$MSG_ASSESSMENT."를 찾을 수 없습니다.");
+        $copy_settings = asm_settings($a);
+        unset($copy_settings['score_open']);  // 복사본은 점수를 공개하지 않은 상태로 시작한다.
         $new = intval(pdo_query("insert into assessment(title,description,owner,settings,created_at,defunct) values(?,?,?,?,now(),'N')",
-            $a['title']." (복사)", (string)$a['description'], asm_me(), (string)$a['settings']));
+            $a['title']." (복사)", (string)$a['description'], asm_me(), json_encode($copy_settings)));
         // 복사본의 문제를 고쳐도 원본이 바뀌지 않도록 문제를 공유하지 않고 채점 데이터까지 전용 문제로 복제한다.
         $pids = array();
         $failed = array();
@@ -83,6 +86,21 @@ if ($_SERVER['REQUEST_METHOD'] === "POST" && isset($_POST['action'])) {
         }
         pdo_query("update assessment set published_at=now() where assessment_id=? and published_at is null", $id);
         asm_back($id, true, "공개했습니다. 비공개 문제 ".$opened."개를 문제 목록에 공개했습니다. 전용 문제는 공개하지 않습니다.");
+    }
+
+    // 점수 공개: 모든 회차가 끝난 뒤 켜면 학생이 끝난 회차에 들어갈 때 자기 점수만 본다. 다른 학생의 점수와 순위는 공개하지 않는다.
+    // 문제 공개와 따로 켜고 끌 수 있다.
+    if ($action === "score_open" || $action === "score_close") {
+        $open = $action === "score_open";
+        if ($open) {
+            $all = asm_sessions($id);
+            if (!$all) asm_back($id, false, "회차가 없는 ".$MSG_ASSESSMENT."는 점수를 공개할 수 없습니다.");
+            foreach ($all as $s) if ($s['state'] !== 'ended') asm_back($id, false, "모든 회차가 끝난 뒤에 점수를 공개할 수 있습니다. '".$s['group_name']."' 회차가 아직 끝나지 않았습니다.");
+        }
+        $new_settings = asm_settings($a);
+        if ($open) $new_settings['score_open'] = 1; else unset($new_settings['score_open']);
+        pdo_query("update assessment set settings=? where assessment_id=?", json_encode($new_settings), $id);
+        asm_back($id, true, $open ? "점수를 공개했습니다. 학생은 끝난 회차에 들어가면 자기 점수만 볼 수 있습니다." : "점수 공개를 취소했습니다.");
     }
 
     // 기존 문제를 복사해 이 수행평가의 전용 문제로 가져온다. 원본은 그대로 두고 번호는 새로 받는다(5000번부터).
@@ -422,6 +440,25 @@ function asm_dt($v) { return str_replace(" ", "T", substr((string)$v, 0, 16)); }
       <?php require("../include/set_post_key.php"); ?><input type="hidden" name="action" value="publish">
       <button type="submit" class="btn btn-primary" <?php if (!$ended_all) echo "disabled"?>>문제 공개</button>
       <?php if (!$ended_all) { ?><span class="admin-field-help"><?php echo $sessions ? "진행 중이거나 예정된 회차가 있어 아직 공개할 수 없습니다." : "회차가 없어 공개할 수 없습니다."?></span><?php } ?>
+    </form>
+    <?php } ?>
+  </section>
+
+  <section class="admin-card" style="margin-top:16px">
+    <div class="asm-card-head">
+      <div class="admin-card-title">점수 공개</div>
+      <?php if (asm_score_open($a)) { ?><span class="admin-badge admin-badge--on">공개 중</span><?php } else { ?><span class="admin-badge admin-badge--off">비공개</span><?php } ?>
+    </div>
+    <p class="admin-field-help" style="margin:0 0 10px">모든 회차가 끝난 뒤 공개하면 학생이 끝난 회차에 들어갈 때 자기 점수만 봅니다. 점수는 문제마다 가장 높은 통과율 × 100점이며, 다른 학생의 점수와 순위는 보이지 않습니다. 언제든 공개를 취소할 수 있습니다.</p>
+    <?php if ($can) { ?>
+    <form method="post" action="assessment_edit.php?id=<?php echo $id?>" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0" onsubmit="return confirm('<?php echo asm_score_open($a) ? "점수 공개를 취소할까요? 학생은 다시 점수를 볼 수 없습니다." : "학생에게 각자의 점수를 공개할까요?"?>')">
+      <?php require("../include/set_post_key.php"); ?><input type="hidden" name="action" value="<?php echo asm_score_open($a) ? "score_close" : "score_open"?>">
+      <?php if (asm_score_open($a)) { ?>
+      <button type="submit" class="btn btn-default">점수 공개 취소</button>
+      <?php } else { ?>
+      <button type="submit" class="btn btn-primary" <?php if (!$ended_all) echo "disabled"?>>점수 공개</button>
+      <?php if (!$ended_all) { ?><span class="admin-field-help"><?php echo $sessions ? "진행 중이거나 예정된 회차가 있어 아직 공개할 수 없습니다." : "회차가 없어 공개할 수 없습니다."?></span><?php } ?>
+      <?php } ?>
     </form>
     <?php } ?>
   </section>

@@ -32,6 +32,11 @@ function asm_settings($a) {
     $s = $a && $a['settings'] ? json_decode($a['settings'], true) : array();
     return array_merge($ASM_DEFAULT_SETTINGS, is_array($s) ? $s : array());
 }
+// 학생에게 각자의 점수를 공개했는지(settings의 score_open)
+function asm_score_open($a) {
+    $s = asm_settings($a);
+    return !empty($s['score_open']);
+}
 function asm_problems($id) {
     $r = pdo_query("select ap.num, ap.problem_id, p.title, p.defunct from assessment_problem ap left join problem p on p.problem_id=ap.problem_id where ap.assessment_id=? order by ap.num", $id);
     return empty($r) ? array() : $r;

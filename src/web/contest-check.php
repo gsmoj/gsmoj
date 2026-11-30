@@ -42,6 +42,7 @@ if ($is_assessment) require_once("include/assessment_access_guard.php");
 $gs_assessment_preview = $is_assessment && isset($_SESSION[$OJ_NAME . '_' . 'm' . $cid]);
 $contest_ok = true;
 $gs_time_over = false;  // 응시 시간 종료 안내 화면을 보여 줄지 여부
+$gs_assessment_ended = false;  // 수행평가 회차가 끝나서 막혔는지(개인 제한시간 초과와 구분)
 $password = "";
 
 if (isset($_POST['password']))
@@ -105,8 +106,10 @@ if ($rows_cnt == 0 || ($row['defunct'] == 'Y' && !isset($_SESSION[$OJ_NAME . '_a
 
     // 수행평가는 종료 시각이 지나면 학생의 회차 화면·문제·제출을 막는다. 관리자와 회차 관리자(교사)는 계속 볼 수 있다.
     // 공개한 수행평가의 문제는 회차가 아니라 연습 경로(problem.php?id=)로 풀므로 영향이 없다.
-    if ($is_assessment && $contest_is_over && !isset($_SESSION[$OJ_NAME . '_' . 'administrator']) && !$gs_assessment_preview)
+    if ($is_assessment && $contest_is_over && !isset($_SESSION[$OJ_NAME . '_' . 'administrator']) && !$gs_assessment_preview) {
         $gs_time_over = true;
+        $gs_assessment_ended = true;
+    }
 }
 
 // 개인 시간제한 대회 기능을 처리한다.
@@ -151,6 +154,15 @@ if ($contest_ok && !$gs_time_over && str_contains($view_description, $OJ_CONTEST
 
 // 응시 시간이 끝났으면(수행평가 종료 또는 개인 제한시간 초과) 대회 설명·부가 버튼 없이 안내 문구만 보여 준다.
 if ($gs_time_over) {
+    // 끝난 수행평가의 점수를 만든 사람이 공개했으면 안내 화면 대신 로그인한 학생 자신의 점수만 보여 준다.
+    if ($gs_assessment_ended && isset($_SESSION[$OJ_NAME . '_' . 'user_id'])) {
+        require_once("include/assessment_score.inc.php");
+        if (gs_assessment_score_open($cid)) {
+            list($gs_score_rows, $gs_score_total, $gs_score_max) = gs_assessment_my_score($cid, $_SESSION[$OJ_NAME . '_' . 'user_id']);
+            require("template/" . $OJ_TEMPLATE . "/assessment_score.php");
+            exit(0);
+        }
+    }
     if (!isset($MSG_CONTEST_TIME_OVER)) $MSG_CONTEST_TIME_OVER = "Time is over";
     if (!isset($MSG_CONTEST_TIME_OVER_DETAIL)) $MSG_CONTEST_TIME_OVER_DETAIL = "You can no longer view or submit problems in this contest.";
     if ($is_assessment) {
