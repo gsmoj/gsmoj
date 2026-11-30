@@ -1,6 +1,6 @@
 <?php
   // 끝난 수행평가에서 점수가 공개되었을 때 학생에게 자기 점수만 보여 주는 화면. contest-check.php에서 불러온다.
-  // 필요한 값: $view_title, $gs_score_rows, $gs_score_total, $gs_score_max
+  // 필요한 값: $view_title, $gs_score_rows(문제별 배점·자동·수동·최종 점수), $gs_score_total, $gs_score_max(총 배점)
   $gs_word = isset($MSG_ASSESSMENT) ? $MSG_ASSESSMENT : "수행평가";
   $gs_my_score = isset($MSG_ASSESSMENT_MY_SCORE) ? $MSG_ASSESSMENT_MY_SCORE : "My score";
   $show_title = "$gs_my_score - $OJ_NAME";
@@ -37,6 +37,7 @@
   .gs-result.is-wa { background: #fee2e2; color: #b91c1c; }
   .gs-result.is-tle { background: #fef3c7; color: #b45309; }
   .gs-result.is-re { background: #ede9fe; color: #6d28d9; }
+  .gs-result.is-manual { background: #e0e7ff; color: #4338ca; margin-left: 6px; }
   .gs-score-pt { flex: 0 0 auto; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; color: #6b7280; font-size: 13px; }
   .gs-score-pt b { font-size: 17px; color: #111827; }
   .gs-score-foot { margin-top: 22px; text-align: center; }
@@ -72,9 +73,10 @@
           <small>
             <?php if ($res) { ?><span class="gs-result <?php echo $res[1]; ?>"><?php echo $res[0]; ?></span><?php echo $MSG_SUBMIT . " " . $r['submits'] . "회"; ?>
             <?php } else { ?><span class="gs-result"><?php echo isset($MSG_ASSESSMENT_NOT_SUBMITTED) ? $MSG_ASSESSMENT_NOT_SUBMITTED : "-"; ?></span><?php } ?>
+            <?php if ($r['manual'] !== null) { ?><span class="gs-result is-manual"><?php echo isset($MSG_ASSESSMENT_MANUAL_SCORE) ? $MSG_ASSESSMENT_MANUAL_SCORE : "Manual"; ?></span><?php } ?>
           </small>
         </div>
-        <div class="gs-score-pt"><b><?php echo $r['score']; ?></b> / 100</div>
+        <div class="gs-score-pt"><b><?php echo $r['score']; ?></b> / <?php echo $r['points']; ?></div>
       </div>
       <?php } ?>
     </div>

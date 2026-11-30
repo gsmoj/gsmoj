@@ -51,14 +51,17 @@ if ($_SERVER['REQUEST_METHOD'] === "POST" && isset($_POST['action'])) {
         $pids = array();
         $failed = array();
         $lost = array();
+        $src_points = asm_points($id);
+        $new_points = array();  // 복사본도 원본 문제의 배점을 그대로 쓴다.
         foreach (asm_problems($id) as $p) {
             if ($p['title'] === null) continue;
             list($clone, $ok) = asm_clone_problem(intval($p['problem_id']), asm_me());
             if (!$clone) { $lost[] = intval($p['problem_id']); continue; }
             $pids[] = $clone;
+            if (isset($src_points[intval($p['problem_id'])])) $new_points[intval($clone)] = $src_points[intval($p['problem_id'])];
             if (!$ok) $failed[] = $clone;
         }
-        asm_save_problems($new, $pids);
+        asm_save_problems($new, $pids, $new_points);
         if ($lost) asm_back($new, false, "'".$a['title']."'를 복사했지만 문제 ".implode(", ", $lost)."번은 복사하지 못해 빠졌습니다. 문제를 다시 추가하세요.");
         if ($failed) asm_back($new, false, "'".$a['title']."'를 복사했지만 문제 ".implode(", ", $failed)."번의 채점 데이터를 복사하지 못했습니다. 채점 데이터를 확인하세요.");
         asm_back($new, true, "'".$a['title']."'를 복사했습니다. 문제는 채점 데이터까지 복제되었고, 회차는 새로 추가하세요.");
@@ -86,6 +89,21 @@ if ($_SERVER['REQUEST_METHOD'] === "POST" && isset($_POST['action'])) {
         }
         pdo_query("update assessment set published_at=now() where assessment_id=? and published_at is null", $id);
         asm_back($id, true, "공개했습니다. 비공개 문제 ".$opened."개를 문제 목록에 공개했습니다. 전용 문제는 공개하지 않습니다.");
+    }
+
+    // 문제별 배점을 저장한다. 자동 채점 점수는 가장 높은 통과율 × 배점이고, 선생님이 수동으로 적은 점수가 있으면 그 점수를 쓴다.
+    if ($action === "set_points") {
+        $in = isset($_POST['points']) && is_array($_POST['points']) ? $_POST['points'] : array();
+        $n = 0;
+        foreach (asm_problems($id) as $p) {
+            $pid = intval($p['problem_id']);
+            if (!isset($in[$pid])) continue;
+            $v = max(0, min(1000, intval($in[$pid])));
+            if (pdo_query("update assessment_problem set points=? where assessment_id=? and problem_id=?", $v, $id, $pid) === -1)
+                asm_back($id, false, "배점을 저장하지 못했습니다. 관리자에게 '데이터베이스 업데이트' 실행을 요청하세요.");
+            $n++;
+        }
+        asm_back($id, true, "문제 ".$n."개의 배점을 저장했습니다.");
     }
 
     // 점수 공개: 모든 회차가 끝난 뒤 켜면 학생이 끝난 회차에 들어갈 때 자기 점수만 본다. 다른 학생의 점수와 순위는 공개하지 않는다.
@@ -205,6 +223,7 @@ $flash = isset($_SESSION[$OJ_NAME.'_'.'asm_flash']) ? $_SESSION[$OJ_NAME.'_'.'as
 unset($_SESSION[$OJ_NAME.'_'.'asm_flash']);
 $can = !$a || asm_can_manage($a);
 $problems = $a ? asm_problems($id) : array();
+$points = $a ? asm_points($id) : array();
 // 관리자가 대신 추가한 전용 문제의 권한은 다음 로그인 전까지 세션에 없으므로, 만든 사람이 이 화면을 열 때 싣는다.
 if ($a && $a['owner'] === asm_me()) {
     foreach ($problems as $p) if ($p['defunct'] === 'A') $_SESSION[$OJ_NAME.'_'."p".intval($p['problem_id'])] = true;
@@ -235,6 +254,7 @@ function asm_dt($v) { return str_replace(" ", "T", substr((string)$v, 0, 16)); }
   .asm-add { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--admin-border); }
   .asm-add label { display: grid; gap: 4px; margin: 0; color: var(--admin-muted); font-size: 12px; font-weight: 600; }
   .asm-add select, .asm-add input { width: auto !important; }
+  .asm-ptable input.asm-point { width: 76px !important; display: inline-block; text-align: right; }
   .asm-readonly { padding: 12px 14px; border-radius: 10px; background: #f8fafc; color: var(--admin-muted); }
   @media (max-width: 900px) { .asm-grid, .asm-thresholds { grid-template-columns: minmax(0, 1fr); } }
 </style>
@@ -293,7 +313,7 @@ function asm_dt($v) { return str_replace(" ", "T", substr((string)$v, 0, 16)); }
     </div>
     <div class="admin-table-wrap">
       <table class="table asm-ptable">
-        <thead><tr><th>순서</th><th>번호</th><th>제목</th><th>구분</th><?php if ($can) echo "<th>관리</th>"; ?></tr></thead>
+        <thead><tr><th>순서</th><th>번호</th><th>제목</th><th>구분</th><th>배점</th><?php if ($can) echo "<th>관리</th>"; ?></tr></thead>
         <tbody>
         <?php foreach ($problems as $i => $p) {
             $pid = intval($p['problem_id']);
@@ -309,6 +329,7 @@ function asm_dt($v) { return str_replace(" ", "T", substr((string)$v, 0, 16)); }
               else if ($p['defunct'] === 'N') echo "<span class='admin-badge admin-badge--warn'>공개 중</span>";
               else echo "<span class='admin-badge admin-badge--off'>비공개</span>";
             ?></td>
+            <td><?php if ($can) { ?><input type="number" form="asm-points" class="asm-point" name="points[<?php echo $pid?>]" min="0" max="1000" value="<?php echo isset($points[$pid]) ? $points[$pid] : 0?>"> 점<?php } else echo (isset($points[$pid]) ? $points[$pid] : 0)."점"; ?></td>
             <?php if ($can) { ?>
             <td>
               <div class="asm-pactions">
@@ -334,10 +355,25 @@ function asm_dt($v) { return str_replace(" ", "T", substr((string)$v, 0, 16)); }
             </td>
             <?php } ?>
           </tr>
-        <?php } if (!$problems) echo "<tr><td colspan='".($can ? 5 : 4)."' class='admin-field-help' style='padding:16px;text-align:center'>아직 문제가 없습니다.".($can ? " \"문제 추가\"로 이 ".$MSG_ASSESSMENT."에서만 쓰는 전용 문제를 만드세요." : "")."</td></tr>"; ?>
+        <?php } if (!$problems) echo "<tr><td colspan='".($can ? 6 : 5)."' class='admin-field-help' style='padding:16px;text-align:center'>아직 문제가 없습니다.".($can ? " \"문제 추가\"로 이 ".$MSG_ASSESSMENT."에서만 쓰는 전용 문제를 만드세요." : "")."</td></tr>"; ?>
         </tbody>
       </table>
     </div>
+    <?php if ($can && $problems) { ?>
+    <form method="post" action="assessment_edit.php?id=<?php echo $id?>" id="asm-points" class="asm-add">
+      <?php require("../include/set_post_key.php"); ?><input type="hidden" name="action" value="set_points">
+      <button type="submit" class="btn btn-primary">배점 저장</button>
+      <span class="admin-field-help">총 배점 <b id="asm-point-sum"><?php echo array_sum($points)?></b>점. 자동 채점은 문제마다 가장 높은 통과율 × 배점(정답이면 배점 전부)이고, 회차별 "점수" 화면에서 학생 점수를 직접 고칠 수 있습니다.</span>
+    </form>
+    <script>
+      document.querySelectorAll('.asm-point').forEach(function (el) {
+        el.addEventListener('input', function () {
+          var s = 0; document.querySelectorAll('.asm-point').forEach(function (x) { s += Math.max(0, parseInt(x.value, 10) || 0); });
+          document.getElementById('asm-point-sum').textContent = s;
+        });
+      });
+    </script>
+    <?php } ?>
     <?php if ($can) { ?>
     <form method="post" action="assessment_edit.php?id=<?php echo $id?>" class="asm-add">
       <?php require("../include/set_post_key.php"); ?><input type="hidden" name="action" value="import_problem">
@@ -383,6 +419,7 @@ function asm_dt($v) { return str_replace(" ", "T", substr((string)$v, 0, 16)); }
               <a href="../contest.php?cid=<?php echo $cid?>" target="_blank">회차 화면</a> ·
               <a href="../status.php?cid=<?php echo $cid?>" target="_blank">채점 현황</a> ·
               <a href="../contestrank.php?cid=<?php echo $cid?>" target="_blank">순위</a>
+              <?php if ($can) { ?> · <a href="assessment_score.php?id=<?php echo $id?>&cid=<?php echo $cid?>"><b>점수</b></a><?php } ?>
               <?php if (asm_is_admin() || isset($_SESSION[$OJ_NAME.'_'."m".$cid])) { ?> · <a href="assessment_event_list.php?cid=<?php echo $cid?>">감지 기록</a><?php } ?>
               <?php if (asm_is_admin() || isset($_SESSION[$OJ_NAME.'_'."m".$cid])) { ?> · <a href="monitor.php?cid=<?php echo $cid?>#contest">모니터링</a><?php } ?>
             </td>
@@ -449,7 +486,7 @@ function asm_dt($v) { return str_replace(" ", "T", substr((string)$v, 0, 16)); }
       <div class="admin-card-title">점수 공개</div>
       <?php if (asm_score_open($a)) { ?><span class="admin-badge admin-badge--on">공개 중</span><?php } else { ?><span class="admin-badge admin-badge--off">비공개</span><?php } ?>
     </div>
-    <p class="admin-field-help" style="margin:0 0 10px">모든 회차가 끝난 뒤 공개하면 학생이 끝난 회차에 들어갈 때 자기 점수만 봅니다. 점수는 문제마다 가장 높은 통과율 × 100점이며, 다른 학생의 점수와 순위는 보이지 않습니다. 언제든 공개를 취소할 수 있습니다.</p>
+    <p class="admin-field-help" style="margin:0 0 10px">모든 회차가 끝난 뒤 공개하면 학생이 끝난 회차에 들어갈 때 자기 점수만 봅니다. 점수는 문제마다 수동 점수가 있으면 수동 점수, 없으면 자동 채점 점수(가장 높은 통과율 × 배점)이며, 다른 학생의 점수와 순위는 보이지 않습니다. 회차별 "점수" 화면에서 학생 점수를 확인하고 고칠 수 있습니다. 언제든 공개를 취소할 수 있습니다.</p>
     <?php if ($can) { ?>
     <form method="post" action="assessment_edit.php?id=<?php echo $id?>" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0" onsubmit="return confirm('<?php echo asm_score_open($a) ? "점수 공개를 취소할까요? 학생은 다시 점수를 볼 수 없습니다." : "학생에게 각자의 점수를 공개할까요?"?>')">
       <?php require("../include/set_post_key.php"); ?><input type="hidden" name="action" value="<?php echo asm_score_open($a) ? "score_close" : "score_open"?>">

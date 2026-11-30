@@ -329,8 +329,18 @@ CREATE TABLE IF NOT EXISTS `assessment_problem` (
   `assessment_id` int unsigned NOT NULL,
   `num` int NOT NULL DEFAULT 0,
   `problem_id` int NOT NULL DEFAULT 0,
+  `points` int NOT NULL DEFAULT 0 COMMENT '배점',
   PRIMARY KEY (`assessment_id`,`num`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='수행평가 문제 목록';
+CREATE TABLE IF NOT EXISTS `assessment_manual_score` (
+  `contest_id` int NOT NULL COMMENT '회차(대회) 번호',
+  `user_id` varchar(48) NOT NULL,
+  `problem_id` int NOT NULL,
+  `score` int NOT NULL DEFAULT 0 COMMENT '수동 점수(있으면 자동 채점 점수 대신 쓴다)',
+  `updated_by` varchar(48) NOT NULL DEFAULT '',
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`contest_id`,`user_id`,`problem_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='수행평가 수동 점수';
 CREATE TABLE IF NOT EXISTS `assessment_session` (
   `session_id` int unsigned NOT NULL AUTO_INCREMENT,
   `assessment_id` int unsigned NOT NULL,

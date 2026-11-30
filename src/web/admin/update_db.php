@@ -356,6 +356,19 @@ $tsql[70]="CREATE TABLE IF NOT EXISTS $DB_NAME.`workbook_problem` (
   KEY `idx_problem` (`problem_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='문제집 문제 목록';";
 $csql[70]="";
+// 수행평가 점수: 문제별 배점(기존 문제는 0점)과 선생님이 직접 적은 학생별 수동 점수
+$tsql[71]="ALTER TABLE $DB_NAME.`assessment_problem` ADD COLUMN `points` int NOT NULL DEFAULT 0 COMMENT '배점';";
+$csql[71]="";
+$tsql[72]="CREATE TABLE IF NOT EXISTS $DB_NAME.`assessment_manual_score` (
+  `contest_id` int NOT NULL COMMENT '회차(대회) 번호',
+  `user_id` varchar(48) NOT NULL,
+  `problem_id` int NOT NULL,
+  `score` int NOT NULL DEFAULT 0 COMMENT '수동 점수(있으면 자동 채점 점수 대신 쓴다)',
+  `updated_by` varchar(48) NOT NULL DEFAULT '',
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`contest_id`,`user_id`,`problem_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='수행평가 수동 점수';";
+$csql[72]="";
 
 // 删除6个月以前的非正确源码，优化数据库空间。
 // delete from source_code  where solution_id in (select solution_id from solution where result>4 and  in_date<date_sub(now(),interval 6 month) ); //
