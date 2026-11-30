@@ -13,9 +13,10 @@ $code = isset($_GET['code']) ? trim($_GET['code']) : "";
 // 이메일 인증 기능이 켜져 있고 인증 코드 길이가 올바른지 확인
 if (isset($OJ_EMAIL_CONFIRM) && $OJ_EMAIL_CONFIRM) {
     if (strlen($code) == 18) {
-        // 🛠️ [버그 수정] 가입 시 defunct 상태가 'N'이든 'Y'든 토큰만 맞으면 무조건 정상화('N') 처리
-        $sql = "UPDATE `users` SET defunct='N', activecode='' WHERE `activecode`=? AND `activecode`!=''";
-        $result = pdo_query($sql, $code);
+        // 관리자 승인이 켜져 있으면 메일 인증만으로는 활성화하지 않고 승인 대기(defunct='Y')로 남긴다.
+        $defunct = (isset($OJ_REG_NEED_CONFIRM) && $OJ_REG_NEED_CONFIRM) ? 'Y' : 'N';
+        $sql = "UPDATE `users` SET defunct=?, activecode='' WHERE `activecode`=? AND `activecode`!=''";
+        $result = pdo_query($sql, $defunct, $code);
     }
 }
 

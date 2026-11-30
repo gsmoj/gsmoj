@@ -127,6 +127,7 @@ if ($needs_email_confirmation) {
         pdo_query('COMMIT');
         $mark = 100;
         $view_errors = "<span style='font-size:18px;font-weight:bold;'>📩 인증 메일이 발송되었습니다.</span><br><br><strong>" . htmlspecialchars($email, ENT_QUOTES, 'UTF-8') . "</strong> 주소로 계정 활성화 링크를 전송했습니다.<br>메일함을 확인하신 후 인증 링크를 클릭하여 가입을 완료해 주세요.";
+        if ($needs_admin_confirmation) $view_errors .= "<br>메일 인증 후 관리자 승인이 끝나야 로그인할 수 있습니다.";
     } else {
         pdo_query('ROLLBACK');
         $mark = 0;

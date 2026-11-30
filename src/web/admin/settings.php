@@ -326,8 +326,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $bool_systems = [
-            ['OJ_REGISTER', '새 사용자 등록 허용'],
-            ['OJ_REG_NEED_CONFIRM', '새 사용자 등록 시 관리자 승인 필요'],
+            ['OJ_REGISTER', '일반 이메일 회원가입 허용(외부인 가입)'],
+            ['OJ_REG_NEED_CONFIRM', '회원가입 후 관리자 승인 필요(회원 목록의 비활성 계정에서 복구하면 승인)'],
             ['OJ_EMAIL_CONFIRM', '메일로 계정 활성화 사용'],
         ];
         foreach ($bool_systems as $b) {
