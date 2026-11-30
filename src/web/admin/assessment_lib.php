@@ -55,9 +55,21 @@ function asm_group_members($group) {
     $r = pdo_query("select user_id from users where group_name=? and defunct='N'", $group);
     return empty($r) ? array() : array_map(function ($x) { return $x[0]; }, $r);
 }
-function asm_save_problems($id, $pids) {
+// 문제별 배점(assessment_problem.points). DB 업데이트 전이라 열이 없으면 빈 배열을 돌려준다.
+function asm_points($id) {
+    $r = pdo_query("select problem_id, points from assessment_problem where assessment_id=?", $id);
+    $map = array();
+    if (is_array($r)) foreach ($r as $x) $map[intval($x['problem_id'])] = intval($x['points']);
+    return $map;
+}
+// 문제 순서를 다시 저장한다. 다시 넣어도 배점이 사라지지 않게 기존 배점(또는 $points로 넘긴 배점)을 되살린다.
+function asm_save_problems($id, $pids, $points = null) {
+    if ($points === null) $points = asm_points($id);
     pdo_query("delete from assessment_problem where assessment_id=?", $id);
-    foreach (array_values($pids) as $num => $pid) pdo_query("insert into assessment_problem(assessment_id,num,problem_id) values(?,?,?)", $id, $num, $pid);
+    foreach (array_values($pids) as $num => $pid) {
+        pdo_query("insert into assessment_problem(assessment_id,num,problem_id) values(?,?,?)", $id, $num, $pid);
+        if (!empty($points[intval($pid)])) pdo_query("update assessment_problem set points=? where assessment_id=? and problem_id=?", intval($points[intval($pid)]), $id, $pid);
+    }
 }
 // 수행평가 전용 문제는 problem.defunct='A'로 구분한다. 학생 화면은 defunct='N'만 보여 주므로 문제 목록에 나오지 않고,
 // 대회 경로(problem.php?cid=)는 defunct를 보지 않으므로 회차 안에서는 그대로 풀 수 있다.

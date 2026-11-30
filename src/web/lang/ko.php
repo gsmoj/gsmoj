@@ -536,6 +536,7 @@ $MSG_HINT="도움";
 	$MSG_ASSESSMENT_TOTAL_SCORE="총점";
 	$MSG_ASSESSMENT_SCORE_OPEN="점수 공개됨";
 	$MSG_ASSESSMENT_NOT_SUBMITTED="제출 안 함";
+	$MSG_ASSESSMENT_MANUAL_SCORE="선생님 채점";
 	$MSG_ASSESSMENT_PRIVATE_PROBLEM="수행평가 문제입니다";
 	$MSG_ASSESSMENT_PRIVATE_PROBLEM_DETAIL="이 문제는 아직 공개되지 않은 수행평가에 쓰이고 있어 수행평가 안에서만 볼 수 있습니다.";
 	$MSG_PRIVATE_PROBLEM="공개되지 않은 문제입니다";
