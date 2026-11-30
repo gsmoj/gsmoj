@@ -77,7 +77,9 @@ function login_complete($login, $ip, $log_text = 'login ok') {
     }
 
     $sql = "INSERT INTO `loginlog`(user_id,password,ip,time) VALUES(?,?,?,NOW())";
-    pdo_query($sql, $login, $log_text, $ip);
+    $log_id = pdo_query($sql, $login, $log_text, $ip);
+    // 한 계정 한 기기 로그인: 이 로그인의 기록 번호를 세션에 둔다. init.php가 더 나중 로그인이 있는지 비교한다.
+    $_SESSION[$OJ_NAME . '_login_log_id'] = intval($log_id);
 }
 
 // 로그인 뒤 이동할 페이지. 관리자는 관리자 화면, 대회 출제자는 내 대회 목록으로 보낸다.

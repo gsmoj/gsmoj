@@ -582,6 +582,7 @@ $MSG_NUM="#";
 	$MSG_LOGOUT_FIRST="먼저 로그아웃하세요.";
 	$MSG_EXISTED="이미 사용 중입니다.";
 	$MSG_AUTO_LOGOUT="자동으로 로그아웃되었습니다.";
+	$MSG_LOGOUT_BY_OTHER_DEVICE="다른 기기에서 이 계정으로 로그인해 이 기기는 로그아웃되었습니다. 한 계정은 한 기기에서만 사용할 수 있습니다.";
 	$MSG_MODIFY_USERINFO="회원정보 수정";
 	$MSG_MAIL_AUTHOR="작성자에게 쪽지 보내기";
 	$MSG_MAIL_SENT="쪽지를 보냈습니다.";

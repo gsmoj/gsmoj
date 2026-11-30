@@ -19,6 +19,10 @@ if (isset($_GET['datagsm_error']) && is_string($_GET['datagsm_error']) && isset(
     $msg_name = $datagsm_errors[$_GET['datagsm_error']];
     $datagsm_error = isset($$msg_name) ? $$msg_name : $_GET['datagsm_error'];
 }
+// 다른 기기에서 같은 계정으로 로그인해 init.php가 이 기기를 로그아웃시킨 경우. 같은 안내 상자를 쓴다.
+if (isset($_GET['other_device']) && isset($MSG_LOGOUT_BY_OTHER_DEVICE)) {
+    $datagsm_error = $MSG_LOGOUT_BY_OTHER_DEVICE;
+}
 
 require_once("./include/db_info.inc.php");
 require_once("./include/setlang.php");
