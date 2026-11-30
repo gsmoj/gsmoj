@@ -111,6 +111,7 @@ static $OJ_MARKDOWN = "marked.js";
 static $OJ_INDEX_NEWS_TITLE = "HelloWorld!";
 static $OJ_DIV_FILTER = false;
 static $OJ_LIMIT_TO_1_IP = true;
+static $OJ_SINGLE_SESSION = true;      // 한 계정은 마지막으로 로그인한 기기에서만 쓴다. 다른 기기에서 로그인하면 이전 기기는 로그아웃된다. 관리자는 제외.
 static $OJ_REMOTE_JUDGE = false;
 static $OJ_NO_CONTEST_WATCHER = false;
 static $OJ_CONTEST_TOTAL_100 = false;

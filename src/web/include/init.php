@@ -134,6 +134,28 @@ if(isset($_SESSION[$OJ_NAME.'_user_id'])&&isset($OJ_LIMIT_TO_1_IP)&& $OJ_LIMIT_T
 
 }
 
+// 한 계정은 마지막으로 로그인한 기기 한 곳에서만 쓴다.
+// 로그인할 때 세션에 남긴 loginlog 번호(login_session.php)보다 뒤에 같은 계정의 로그인 성공 기록이 있으면,
+// 다른 기기에서 새로 로그인한 것이므로 이 세션을 끝내고 로그인 화면으로 보낸다. $OJ_SINGLE_SESSION=false로 끈다.
+// 관리자는 여러 기기에서 함께 쓰는 경우가 많아 제외한다.
+if(isset($_SESSION[$OJ_NAME.'_user_id']) && !isset($_SESSION[$OJ_NAME.'_administrator']) && (!isset($OJ_SINGLE_SESSION) || $OJ_SINGLE_SESSION)){
+	$gs_login_rows=pdo_query("select max(log_id) from loginlog where user_id=? and password in ('login ok','datagsm login ok')",$_SESSION[$OJ_NAME.'_user_id']);
+	$gs_last_login_id=empty($gs_login_rows) ? 0 : intval($gs_login_rows[0][0]);
+	if(!isset($_SESSION[$OJ_NAME.'_login_log_id'])){
+		// 이 기능을 배포하기 전에 만들어진 세션은 지금의 마지막 로그인을 기준으로 삼아, 이후 로그인부터 적용한다.
+		$_SESSION[$OJ_NAME.'_login_log_id']=$gs_last_login_id;
+	}else if($gs_last_login_id > intval($_SESSION[$OJ_NAME.'_login_log_id'])){
+		unset($_SESSION[$OJ_NAME.'_'.'user_id']);
+		setcookie($OJ_NAME."_user","");
+		setcookie($OJ_NAME."_check","");
+		session_destroy();
+		$gs_login_page=(in_array(basename(dirname($_SERVER['SCRIPT_NAME'])),array("admin","discuss3")) ? "../" : "")."loginpage.php?other_device=1";
+		if(!headers_sent()) header("Location: ".$gs_login_page);
+		echo "<script>location.href='".$gs_login_page."';</script>";
+		exit(0);
+	}
+}
+
 
 
 $OJ_LOG_FILE="/var/log/hustoj/{$OJ_NAME}.log";
