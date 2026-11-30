@@ -281,6 +281,12 @@ if (isset($_GET['cid'])) {
         if ($end_time <= $now) {
             //종료
             $view_contest[$i][2] = "<span class=text-muted>$MSG_Ended</span>" . " " . "<span class=text-muted>" . $row['end_time'] . "</span>";
+            // 점수를 공개한 수행평가 회차는 학생이 들어가면 자기 점수를 볼 수 있다고 알려 준다.
+            if ($gs_assessment_list) {
+                require_once("include/assessment_score.inc.php");
+                if (gs_assessment_score_open($row['contest_id']))
+                    $view_contest[$i][2] .= " <span class='ui mini green label'>" . (isset($MSG_ASSESSMENT_SCORE_OPEN) ? $MSG_ASSESSMENT_SCORE_OPEN : "Score") . "</span>";
+            }
 
         } else if ($now < $start_time) {
             //시작 전

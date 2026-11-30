@@ -364,9 +364,13 @@ $view_month_rank=mysql_query_cache("select user_id,nick,count(distinct(problem_i
         $noip_problems=array_merge(...mysql_query_cache("select problem_id from contest c left join contest_problem cp on start_time<'$now' and end_time>'$now' and  ($noip_title_sql(c.contest_type & (20|512)) >0) and c.contest_id=cp.contest_id",...$noip_params));
         $noip_problems=array_unique($noip_problems);
                          if(isset($_SESSION[$OJ_NAME."_user_id"])) $user_id=$_SESSION[$OJ_NAME."_user_id"]; else $user_id='guest';
+                        // 수행평가 문제(수행평가 문제 목록이나 수행평가 회차에 들어 있는 문제)는 끝난 뒤에도 최근 문제에 보여 주지 않는다.
                         $sql_problems = "select p.problem_id,title,max_in_date from (select problem_id,min(result) best,max(in_date) max_in_date from solution
                                 where user_id=? and result>=4 and problem_id>0 group by problem_id ) s inner join problem p on s.problem_id=p.problem_id
-                             where s.best>4 order by max_in_date desc  LIMIT 5";
+                             where s.best>4
+                               and not exists (select 1 from assessment_problem ap where ap.problem_id=p.problem_id)
+                               and not exists (select 1 from contest_problem cp inner join contest c on c.contest_id=cp.contest_id where cp.problem_id=p.problem_id and (c.contest_type & 512)<>0)
+                             order by max_in_date desc  LIMIT 5";
                         $result_problems = mysql_query_cache( $sql_problems ,$user_id);
                         if ( !empty($result_problems) ) {
                             $i = 1;

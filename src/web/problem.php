@@ -159,6 +159,27 @@ if (count($result) != 1) {
         $view_errors .= "<h2>$MSG_NO_SUCH_PROBLEM!</h2>";
     }
     if (!(isset($_SESSION[$OJ_NAME . '_administrator']) || isset($_SESSION[$OJ_NAME . '_problem_editor']))) {
+        // 비공개 대회·수행평가에 쓰인 문제는 공용 안내 화면으로 막고, 볼 수 있는 대회·수행평가가 있으면 바로 가는 버튼을 보여 준다.
+        if (isset($_GET['id']) && count($used_in_contests) > 0 && file_exists("template/" . $OJ_TEMPLATE . "/notice.php")) {
+            $gs_notice_icon = "lock";
+            $gs_used_assessment = 0;
+            foreach ($used_in_contests as $contests) if ((intval($contests[2]) & 512) != 0) $gs_used_assessment++;
+            $gs_notice_title = $gs_used_assessment > 0 && isset($MSG_ASSESSMENT_PRIVATE_PROBLEM) ? $MSG_ASSESSMENT_PRIVATE_PROBLEM : (isset($MSG_PRIVATE_PROBLEM) ? $MSG_PRIVATE_PROBLEM : $MSG_PROBLEM_USED_IN);
+            $gs_notice_detail = $gs_used_assessment > 0 && isset($MSG_ASSESSMENT_PRIVATE_PROBLEM_DETAIL) ? $MSG_ASSESSMENT_PRIVATE_PROBLEM_DETAIL : (isset($MSG_PRIVATE_PROBLEM_DETAIL) ? $MSG_PRIVATE_PROBLEM_DETAIL : "");
+            if (!(isset($OJ_EXAM_CONTEST_ID) || isset($OJ_ON_SITE_CONTEST_ID))) {
+                $gs_notice_links = "";
+                foreach ($used_in_contests as $contests) {
+                    if ((intval($contests[2]) & 512) != 0 && !can_access_assessment($contests[0], $contests[3])) continue;  // 볼 권한이 없는 수행평가의 제목은 숨긴다.
+                    $gs_notice_links .= "<a class='ui basic button gs-notice-link' href='contest.php?cid=" . intval($contests[0]) . "'>" . $contests[1] . "</a>";
+                }
+                if ($gs_notice_links !== "")
+                    $gs_notice_detail .= "<span class='gs-notice-links'><small>" . (isset($MSG_PRIVATE_PROBLEM_GO) ? $MSG_PRIVATE_PROBLEM_GO : "") . "</small>" . $gs_notice_links . "</span>";
+            }
+            $gs_notice_back_url = "problemset.php";
+            $gs_notice_back_label = isset($MSG_PROBLEM_LIST_BACK) ? $MSG_PROBLEM_LIST_BACK : $MSG_PROBLEMS;
+            require("template/" . $OJ_TEMPLATE . "/notice.php");
+            exit(0);
+        }
         require("template/" . $OJ_TEMPLATE . "/error.php");
         exit(0);
     }
