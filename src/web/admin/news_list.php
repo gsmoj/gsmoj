@@ -147,3 +147,46 @@ $(document).ready(function(){
 
 </script>
 
+<?php
+// 공지 등록·수정 직후 한 번만 저장 완료 안내 모달을 띄운다. (news_add.php, news_edit.php가 남긴 메시지)
+$news_flash = isset($_SESSION[$OJ_NAME.'_'.'news_flash']) ? $_SESSION[$OJ_NAME.'_'.'news_flash'] : null;
+unset($_SESSION[$OJ_NAME.'_'.'news_flash']);
+if (is_array($news_flash)) {
+  $flash_msg = htmlentities($news_flash[0], ENT_QUOTES, 'UTF-8');
+  $flash_title = htmlentities($news_flash[1] === "" ? "(제목 없음)" : $news_flash[1], ENT_QUOTES, 'UTF-8');
+  $flash_id = intval($news_flash[2]);
+?>
+<style>
+  .news-save-modal { align-items: center; background: rgba(15, 23, 42, .45); display: flex; inset: 0; justify-content: center; padding: 16px; position: fixed; z-index: 2000; }
+  .news-save-modal__box { background: var(--admin-surface, #fff); border-radius: 14px; box-shadow: 0 20px 50px rgba(15, 23, 42, .25); max-width: 420px; padding: 28px 24px 20px; text-align: center; width: 100%; }
+  .news-save-modal__icon { align-items: center; background: #dcfce7; border-radius: 50%; color: #16a34a; display: inline-flex; font-size: 26px; font-weight: 800; height: 52px; justify-content: center; margin-bottom: 14px; width: 52px; }
+  .news-save-modal__box h4 { color: var(--admin-text, #1f2937); font-size: 18px; font-weight: 700; margin: 0 0 8px; }
+  .news-save-modal__box p { color: var(--admin-muted, #64748b); margin: 0 0 20px; overflow-wrap: anywhere; }
+  .news-save-modal__actions { display: flex; gap: 8px; justify-content: center; }
+  .news-save-modal__actions .btn { align-items: center; background-image: none; border-radius: 8px; box-shadow: none; display: inline-flex; font-weight: 600; height: 38px; justify-content: center; line-height: 1; min-width: 96px; padding: 0 16px; text-shadow: none; }
+  .news-save-modal__actions .btn-default { background: #fff; border: 1px solid var(--admin-border, #dfe5ee); color: var(--admin-text, #1f2937); }
+  .news-save-modal__actions .btn-default:hover { background: #f1f5f9; }
+</style>
+<div class="news-save-modal" id="newsSaveModal" role="dialog" aria-modal="true" aria-labelledby="newsSaveModalTitle">
+  <div class="news-save-modal__box">
+    <div class="news-save-modal__icon" aria-hidden="true">✓</div>
+    <h4 id="newsSaveModalTitle"><?php echo $flash_msg?></h4>
+    <p>‘<?php echo $flash_title?>’</p>
+    <div class="news-save-modal__actions">
+      <?php if ($flash_id > 0) { ?><a class="btn btn-default" href="../viewnews.php?id=<?php echo $flash_id?>" target="_blank" rel="noopener">공지 보기</a><?php } ?>
+      <button type="button" class="btn btn-primary" id="newsSaveModalOk">확인</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var modal = document.getElementById('newsSaveModal');
+  function close() { if (modal) { modal.remove(); modal = null; document.removeEventListener('keydown', onKey); } }
+  function onKey(e) { if (e.key === 'Escape') close(); }
+  document.getElementById('newsSaveModalOk').addEventListener('click', close);
+  modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+  document.addEventListener('keydown', onKey);
+  document.getElementById('newsSaveModalOk').focus();
+})();
+</script>
+<?php } ?>
