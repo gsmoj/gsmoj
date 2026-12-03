@@ -57,7 +57,7 @@ if(isset($_POST['pid'])){
       </label>
     </div>
     <div class="admin-news-field">
-      <textarea class="problem-md-editor" name=content rows=20 data-placeholder="공지 내용을 입력하세요." placeholder="공지 내용을 입력하세요."><?php echo isset($content)?htmlentities($content,ENT_QUOTES,"UTF-8"):""?></textarea>
+      <textarea class="problem-md-editor" data-md-mode="content" name=content rows=20 data-placeholder="공지 내용을 입력하세요." placeholder="공지 내용을 입력하세요."><?php echo isset($content)?htmlentities($content,ENT_QUOTES,"UTF-8"):""?></textarea>
     </div>
     <!--  <input class='btn btn-primary' id='ai_bt' type=button value='AI로 작성' onclick='ai_gen()' >  -->
     <div class="admin-form-actions">

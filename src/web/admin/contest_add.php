@@ -254,7 +254,7 @@ else{
     <section class="contest-form-card">
     <p align=left>
       <label class="admin-field-label"><?php echo $MSG_CONTEST?> 설명</label>
-      <textarea class="problem-md-editor" rows=13 name=description cols=80 data-placeholder="대회 안내를 입력하세요." placeholder="대회 안내를 입력하세요."><?php echo isset($description)?htmlentities($description,ENT_QUOTES,"UTF-8"):""?></textarea>
+      <textarea class="problem-md-editor" data-md-mode="content" rows=13 name=description cols=80 data-placeholder="대회 안내를 입력하세요." placeholder="대회 안내를 입력하세요."><?php echo isset($description)?htmlentities($description,ENT_QUOTES,"UTF-8"):""?></textarea>
       <br>
       <table class="contest-options-table" width="100%">
         <tr>

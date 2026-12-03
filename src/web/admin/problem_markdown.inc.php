@@ -28,8 +28,9 @@ function problem_markdown_wrap($content, $auto_select = false)
 function content_markdown_wrap($content)
 {
   $content = (string)$content;
+  // 편집기는 고친 글을 모두 마크다운으로 바꿔 저장하므로, HTML 블록으로 시작하는 글만 예전 본문으로 본다.
   // 문제 목록 공지([plist=...])도 bbcode가 표로 바꾸므로 감싸지 않는다.
-  if (preg_match('/<(?:div|p|table|h[1-6]|ul|ol|section|blockquote|pre)\b|\[plist=/i', $content)) return trim($content);
+  if (preg_match('/^\s*<(?:div|p|table|h[1-6]|ul|ol|section|blockquote|pre)\b|\[plist=/i', $content)) return trim($content);
   return problem_markdown_wrap($content);
 }
 

@@ -129,6 +129,7 @@
   var VISUAL_KEY = 'gsmoj.mdEditor.visual';
   var MD_OPTS = { breaks: true, gfm: true };
   var EDITORS = [];
+  var CONVERT_HTML = false; // syncFromVisual 동안만 켠다. 켜져 있으면 손대지 않은 HTML 블록도 마크다운으로 바꾼다.
   var NATIVE = { bold: 'bold', italic: 'italic', underline: 'underline', strike: 'strikeThrough' };
   var BLOCK_TAGS = /^(P|DIV|H[1-6]|UL|OL|LI|BLOCKQUOTE|PRE|TABLE|THEAD|TBODY|TR|HR|SECTION|FIGURE|DETAILS)$/;
   var RAW_HTML_TAGS = /^(IFRAME|VIDEO|AUDIO|SVG|MATH|TABLE|OBJECT|EMBED|PICTURE)$/;
@@ -172,12 +173,16 @@
         var block = document.createElement('div');
         block.className = 'md-block';
         block.innerHTML = sanitizeHtml(window.marked.parser(list, MD_OPTS));
-        if (/^(html|table|hr)$/.test(tok.type)) {
+        // 공지·대회 설명(data-md-mode="content")은 예전 HTML 글도 서식 보기에서 바로 고칠 수 있게 잠그지 않는다.
+        // 고친 블록만 마크다운으로 바뀌고, 손대지 않은 블록은 원래 HTML 그대로 저장된다.
+        var locked = ed.contentMode ? tok.type === 'table' : /^(html|table|hr)$/.test(tok.type);
+        if (locked) {
           block.setAttribute('contenteditable', 'false');
           block.setAttribute('title', '이 부분은 서식 보기를 끄고 수정하세요.');
         }
         root.appendChild(block);
         block._mdRaw = tok.raw.replace(/^\n+|\n+$/g, '');
+        block._mdIsHtml = tok.type === 'html';
         block._mdHtml = block.innerHTML;
       });
     }
@@ -304,7 +309,7 @@
   function blockToMd(el) {
     var tag = el.nodeName;
     if (tag === 'DIV' && el.classList.contains('md-block')) {
-      if (el._mdRaw !== undefined && el.innerHTML === el._mdHtml) return el._mdRaw;
+      if (el._mdRaw !== undefined && el.innerHTML === el._mdHtml && !(CONVERT_HTML && el._mdIsHtml)) return el._mdRaw;
       if (el.getAttribute('contenteditable') === 'false') return el._mdRaw !== undefined ? el._mdRaw : el.innerHTML;
       return blocksToMd(el.childNodes);
     }
@@ -365,7 +370,10 @@
   // 편집 화면의 내용을 마크다운으로 바꿔 textarea에 넣는다. 저장·전체 미리보기는 늘 textarea 값을 쓴다.
   function syncFromVisual(ed) {
     if (!ed.dirty) return;
-    var md = blocksToMd(ed.$visual[0].childNodes);
+    // 공지·대회 설명은 한 번 고치면 예전 HTML 블록까지 모두 마크다운으로 바꿔, 저장된 글이 한 가지 형식이 되게 한다.
+    CONVERT_HTML = !!ed.contentMode;
+    var md;
+    try { md = blocksToMd(ed.$visual[0].childNodes); } finally { CONVERT_HTML = false; }
     if (md !== ed.ta.value) {
       ed.ta.value = md;
       ed.synced = md;
@@ -547,11 +555,13 @@
     $(ta).before($wrap);
     $wrap.append($bar, ta, $visual);
 
-    var ed = { ta: ta, $wrap: $wrap, $bar: $bar, $toggle: $toggle, $visual: $visual, on: false, dirty: false };
+    var ed = { ta: ta, $wrap: $wrap, $bar: $bar, $toggle: $toggle, $visual: $visual, on: false, dirty: false,
+               contentMode: ta.getAttribute('data-md-mode') === 'content' };
     EDITORS.push(ed);
     if (!hasMarked()) $toggle.prop('disabled', true).attr('title', '서식 보기를 불러오지 못했습니다.');
 
-    $toggle.on('click', function () { setAllVisual(!ed.on); });
+    // 공지·대회 설명의 스위치는 그 입력칸만 바꾸고, 문제 입력칸의 저장된 선택에는 영향을 주지 않는다.
+    $toggle.on('click', function () { if (ed.contentMode) setVisual(ed, !ed.on); else setAllVisual(!ed.on); });
 
     // 버튼을 눌러도 입력칸의 선택 영역이 풀리지 않게 mousedown 기본 동작을 막는다.
     $bar.on('mousedown', 'button', function (e) { e.preventDefault(); });
@@ -607,7 +617,8 @@
     $('textarea.problem-md-editor').each(function () { enhance(this); });
     var saved = null;
     try { saved = localStorage.getItem(VISUAL_KEY); } catch (e) { saved = null; }
-    if (saved === '1') setAllVisual(true);
+    // 공지·대회 설명은 글만 보이도록 늘 서식 보기로 시작한다. 문제 입력칸은 마지막으로 고른 상태를 따른다.
+    $.each(EDITORS, function (_, ed) { if (saved === '1' || ed.contentMode) setVisual(ed, true); });
     setInterval(function () {
       $.each(EDITORS, function (_, ed) { if (document.activeElement !== ed.$visual[0]) refreshIfChanged(ed); });
     }, 500);
