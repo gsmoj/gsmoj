@@ -178,7 +178,7 @@ $delay=pdo_query($sql);
       <td><p><?php echo $MSG_HELP_GIVESOURCE?></p></td>
     </tr>
     <tr>
-      <td><center><a class='btn btn-danger btn-sm' href="../online.php" target="main"><b><?php echo $MSG_SYSTEM."-".$MSG_HELP_ONLINE?></b></a></center></td>
+      <td><center><a class='btn btn-danger btn-sm' href="online.php" target="main"><b><?php echo $MSG_SYSTEM."-".$MSG_HELP_ONLINE?></b></a></center></td>
       <td><p><?php echo $MSG_HELP_ONLINE?></p></td>
     </tr>
     <tr>

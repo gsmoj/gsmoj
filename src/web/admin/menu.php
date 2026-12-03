@@ -91,7 +91,7 @@ $OJ_TEMPLATE = "bs3";
                 <ul>
                     <li><a href="rejudge.php" target="main" title="<?php echo $MSG_HELP_REJUDGE?>"><i class="glyphicon glyphicon-repeat"></i><?php echo $MSG_SYSTEM."-".$MSG_REJUDGE?></a></li>
                     <li><a href="source_give.php" target="main" title="<?php echo $MSG_HELP_GIVESOURCE?>"><i class="glyphicon glyphicon-random"></i><?php echo $MSG_SYSTEM."-".$MSG_GIVESOURCE?></a></li>
-                    <li><a href="../online.php" target="main"><i class="glyphicon glyphicon-globe"></i><?php echo $MSG_SYSTEM."-".$MSG_HELP_ONLINE?></a></li>
+                    <li><a href="online.php" target="main"><i class="glyphicon glyphicon-globe"></i><?php echo $MSG_SYSTEM."-".$MSG_HELP_ONLINE?></a></li>
                     <li><a href="update_db.php" target="main" title="<?php echo $MSG_HELP_UPDATE_DATABASE?>"><i class="glyphicon glyphicon-hdd"></i><?php echo $MSG_SYSTEM."-".$MSG_UPDATE_DATABASE?></a></li>
                     <li><a href="backup.php" target="main" title="<?php echo $MSG_HELP_BACKUP_DATABASE?>"><i class="glyphicon glyphicon-folder-close"></i><?php echo $MSG_SYSTEM."-".$MSG_BACKUP_DATABASE?></a></li>
                     <li><a href="ranklist_export.php" target="main" title="<?php echo $MSG_EXPORT.$MSG_RANKLIST?>"><i class="glyphicon glyphicon-export"></i><?php echo  $MSG_EXPORT.$MSG_RANKLIST?></a></li>
