@@ -67,7 +67,7 @@ echo '<script src="../template/bs3/marked.min.js"></script>';
       </label>
     </div>
     <div class="admin-news-field">
-      <textarea class="problem-md-editor" name=content rows=20 data-placeholder="공지 내용을 입력하세요." placeholder="공지 내용을 입력하세요."><?php echo htmlentities($content,ENT_QUOTES,"UTF-8")?></textarea>
+      <textarea class="problem-md-editor" data-md-mode="content" name=content rows=20 data-placeholder="공지 내용을 입력하세요." placeholder="공지 내용을 입력하세요."><?php echo htmlentities($content,ENT_QUOTES,"UTF-8")?></textarea>
     </div>
     <?php require_once("../include/set_post_key.php");?>
     <div class="admin-form-actions">
