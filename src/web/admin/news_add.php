@@ -26,9 +26,11 @@ $content = content_markdown_wrap($content);
 
 
 $sql = "INSERT INTO news(`user_id`,`title`,`content`,`time`,`menu`) VALUES(?,?,?,now(),?)";
-pdo_query($sql,$user_id,$title,$content,$menu);
+$news_id = pdo_query($sql,$user_id,$title,$content,$menu);
 $sessionDataKey = $OJ_NAME.'_'."_MENU_NEWS_CACHE";
 unset($_SESSION[$sessionDataKey]);
 
-echo "<script>alert('저장했습니다.');window.location.href=\"news_list.php\";</script>";
+// 목록 화면에서 저장 완료 안내 모달을 띄운다.
+$_SESSION[$OJ_NAME.'_'.'news_flash'] = array('공지를 등록했습니다.', $title, intval($news_id));
+echo "<script>window.location.href=\"news_list.php\";</script>";
 ?>

@@ -26,6 +26,8 @@ if(isset($_POST['news_id'])){
   $sql = "UPDATE `news` SET `title`=?,`time`=now(),`content`=?,user_id=?,`menu`=? WHERE `news_id`=?";
   //echo $sql;
   pdo_query($sql,$title,$content,$user_id,$menu,$news_id);
+  // 목록 화면에서 저장 완료 안내 모달을 띄운다.
+  $_SESSION[$OJ_NAME.'_'.'news_flash'] = array('공지를 수정했습니다.', $title, $news_id);
   $sessionDataKey = $OJ_NAME.'_'."_MENU_NEWS_CACHE";
   unset($_SESSION[$sessionDataKey]);
 ?> <script> location.href="news_list.php"</script>
