@@ -7,7 +7,9 @@ if(!(isset($_SESSION[$OJ_NAME.'_'.'administrator']))){
 
 $page_heading = $MSG_NEWS." - ".$MSG_ADD;
 
-include_once("kindeditor.php");
+require_once("problem_markdown.inc.php");
+include_once("problem_md_editor.php");
+echo '<script src="../template/bs3/marked.min.js"></script>';
 ?>
 
 <?php
@@ -17,7 +19,7 @@ if(isset($_GET['cid'])){
   $result = pdo_query($sql,$cid);
   $row = $result[0];
   $title = $row['title'];
-  $content = $row['content'];
+  $content = content_editor_text($row['content']);
   $defunct = $row['defunct'];
 }
 $plist = "";
@@ -55,7 +57,7 @@ if(isset($_POST['pid'])){
       </label>
     </div>
     <div class="admin-news-field">
-      <textarea class=kindeditor name=content rows=41 ><?php echo isset($content)?$content:""?></textarea>
+      <textarea class="problem-md-editor" name=content rows=20 data-placeholder="공지 내용을 입력하세요." placeholder="공지 내용을 입력하세요."><?php echo isset($content)?htmlentities($content,ENT_QUOTES,"UTF-8"):""?></textarea>
     </div>
     <!--  <input class='btn btn-primary' id='ai_bt' type=button value='AI로 작성' onclick='ai_gen()' >  -->
     <div class="admin-form-actions">

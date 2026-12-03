@@ -7,9 +7,7 @@ if(!(isset($_SESSION[$OJ_NAME.'_'.'administrator']))){
 
 require_once("../include/db_info.inc.php");
 require_once("../include/my_func.inc.php");
-
-
-include_once("kindeditor.php");
+require_once("problem_markdown.inc.php");
 
 if(isset($_POST['news_id'])){
   require_once("../include/check_post_key.php");
@@ -19,9 +17,8 @@ if(isset($_POST['news_id'])){
   $showInMenu = $_POST['showInMenu'];
   $menu = $showInMenu == "on" ? 1 : 0;
 
-  $content = str_replace("<p>", "", $content);
-  $content = str_replace("</p>", "<br />", $content);
-//  $content = str_replace(",", "&#44;", $content);
+  // 마크다운으로 쓴 글은 공지 화면에서 그려지도록 감싸고, 예전 HTML 공지는 그대로 저장한다.
+  $content = content_markdown_wrap($content);
 
   $user_id = $_SESSION[$OJ_NAME.'_'.'user_id'];
   $news_id = intval($_POST['news_id']);
@@ -46,10 +43,12 @@ if(isset($_POST['news_id'])){
   $row = $result[0];
 
   $title = htmlentities($row['title'],ENT_QUOTES,"UTF-8");
-  $content = $row['content'];
+  $content = content_editor_text($row['content']);
   $showInMenu = $row['menu'] == 1;
 $page_heading = $MSG_NEWS." - 수정";
 }
+include_once("problem_md_editor.php");
+echo '<script src="../template/bs3/marked.min.js"></script>';
 ?>
 
 <script>document.body.classList.add('admin-form-page');</script>
@@ -68,7 +67,7 @@ $page_heading = $MSG_NEWS." - 수정";
       </label>
     </div>
     <div class="admin-news-field">
-      <textarea class=kindeditor name=content rows=41 ><?php echo htmlentities($content,ENT_QUOTES,"UTF-8")?></textarea>
+      <textarea class="problem-md-editor" name=content rows=20 data-placeholder="공지 내용을 입력하세요." placeholder="공지 내용을 입력하세요."><?php echo htmlentities($content,ENT_QUOTES,"UTF-8")?></textarea>
     </div>
     <?php require_once("../include/set_post_key.php");?>
     <div class="admin-form-actions">
