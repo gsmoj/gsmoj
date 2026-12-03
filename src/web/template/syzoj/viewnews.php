@@ -14,16 +14,20 @@
 </div>
 <script>
   $(document).ready(function(){
+                // 문제 화면과 같은 규칙으로 그린다. 동기 렌더링이어야 parse 결과가 문자열로 돌아온다.
                 marked.use({
-                  // 开启异步渲染
-                  async: true,
+                  async: false,
                   pedantic: false,
                   gfm: true,
-                  mangle: false,  
+                  breaks: true,
+                  mangle: false,
                   headerIds: false
                 });
                 $(".md").each(function(){
-                        $(this).html(marked.parse($(this).text()));
+                        // 코드 블록이 있으면 <,>가 엔티티로 바뀌지 않도록 글자만 읽는다.
+                        let src = $(this).html();
+                        if (src.indexOf("```") != -1) src = $(this).text();
+                        $(this).html(marked.parse(src));
                 });
                 // adding note for ```input1  ```output1 in description
                 for(let i=1;i<10;i++){

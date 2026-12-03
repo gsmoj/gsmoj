@@ -8,7 +8,9 @@
     exit(1);
   }
   $page_heading = $MSG_CONTEST." - 수정";
-  include_once("kindeditor.php") ;
+  require_once("problem_markdown.inc.php");
+  include_once("problem_md_editor.php");
+  echo '<script src="../template/bs3/marked.min.js"></script>';
 ?>
 <html>
 <head>
@@ -89,8 +91,8 @@ if(isset($_POST['startdate'])){
     }
   }
 
-  $description = str_replace("<p>", "", $description); 
-  $description = str_replace("</p>", "<br />", $description);
+  // 마크다운으로 쓴 설명은 대회 화면에서 그려지도록 감싸고, 예전 HTML 설명은 그대로 저장한다.
+  $description = content_markdown_wrap($description);
   $description = str_replace(",", "&#44;", $description);
   //echo "$subnet[$contest_type]";
 
@@ -178,7 +180,7 @@ if(isset($_POST['startdate'])){
     $assessment_group = $session[0]['group_name'];
     $assessment_fixed = intval($session[0]['assessment_id']) > 0;
   }
-  $description = $row['description'];
+  $description = str_replace("&#44;", ",", content_editor_text($row['description']));
   $title = htmlentities($row['title'],ENT_QUOTES,"UTF-8");
 
   $plist = "";
@@ -233,9 +235,7 @@ if(isset($_POST['startdate'])){
     </section>
     <section class="contest-form-card"><p align=left>
       <label class="admin-field-label"><?php echo $MSG_CONTEST?> 설명</label>
-      <textarea class=kindeditor rows=13 name=description cols=80>
-        <?php echo htmlentities($description,ENT_QUOTES,'UTF-8')?>
-      </textarea>
+      <textarea class="problem-md-editor" rows=13 name=description cols=80 data-placeholder="대회 안내를 입력하세요." placeholder="대회 안내를 입력하세요."><?php echo htmlentities($description,ENT_QUOTES,'UTF-8')?></textarea>
       <br>
       <table class="contest-options-table" width="100%">
         <tr>

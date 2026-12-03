@@ -20,3 +20,24 @@ function problem_markdown_wrap($content, $auto_select = false)
   $class_name = $auto_select ? 'md auto_select' : 'md';
   return "<span class='" . $class_name . "'>\n" . $content . "\n</span>";
 }
+
+/*
+ * 공지·대회 설명처럼 예전에 KindEditor(HTML)로 쓰던 본문을 저장할 때 쓴다.
+ * 예전 HTML 본문은 들여쓰기가 marked에서 코드 블록으로 바뀔 수 있어 그대로 두고, 그 밖의 글만 마크다운으로 감싼다.
+ */
+function content_markdown_wrap($content)
+{
+  $content = (string)$content;
+  // 문제 목록 공지([plist=...])도 bbcode가 표로 바꾸므로 감싸지 않는다.
+  if (preg_match('/<(?:div|p|table|h[1-6]|ul|ol|section|blockquote|pre)\b|\[plist=/i', $content)) return trim($content);
+  return problem_markdown_wrap($content);
+}
+
+/* 수정 화면 입력칸에는 저장할 때 씌운 마크다운 span을 벗겨서 보여 준다. */
+function content_editor_text($content)
+{
+  if (preg_match('/^\s*<span\s+class=(["\'])(?:[^"\']*\s)?md(?:\s[^"\']*)?\1\s*>([\s\S]*)<\/span>\s*$/i', (string)$content, $matches)) {
+    return trim($matches[2], "\r\n");
+  }
+  return (string)$content;
+}

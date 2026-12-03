@@ -8,6 +8,7 @@ if(!(isset($_SESSION[$OJ_NAME.'_'.'administrator']))){
 
 require_once("../include/db_info.inc.php");
 require_once("../include/my_func.inc.php");
+require_once("problem_markdown.inc.php");
 
 //contest_id
 $title = $_POST['title'];
@@ -19,9 +20,8 @@ $user_id = $_SESSION[$OJ_NAME.'_'.'user_id'];
 
 
 
-$content = str_replace("<p>", "", $content);
-$content = str_replace("</p>", "<br />", $content);
-//$content = str_replace(",", "&#44;", $content);
+// 마크다운으로 쓴 글은 공지 화면에서 그려지도록 감싸고, 예전 HTML 공지는 그대로 저장한다.
+$content = content_markdown_wrap($content);
 
 
 
