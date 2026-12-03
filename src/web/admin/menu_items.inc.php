@@ -71,7 +71,7 @@ function gs_admin_menu() {
         if ($domain == $DOMAIN) $items[] = array("settings.php", "시스템 설정");
         $items[] = array("rejudge.php", "재채점");
         $items[] = array("source_give.php", "소스 코드 전달");
-        $items[] = array("../online.php", "접속자");
+        $items[] = array("online.php", "접속자");
         $items[] = array("update_db.php", "데이터베이스 업데이트");
         $items[] = array("backup.php", "데이터베이스 백업");
         $items[] = array("ranklist_export.php", "순위 내보내기");
